@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "mode": "architecture",
+  "template_type": "architecture",
+  "style": 1,
+  "text_policy": "strict",
+  "width": 1120,
+  "height": 600,
+  "title": "nestcut pipeline",
+  "subtitle": "DXF in, nested DXF out: every shared cut is written once, then the file is read back and checked",
+  "containers": [
+    { "id": "read", "x": 30, "y": 100, "width": 1060, "height": 130, "label": "Read and prepare" },
+    { "id": "nest", "x": 30, "y": 260, "width": 1060, "height": 130, "label": "Nest (one process per CPU core)" },
+    { "id": "write", "x": 30, "y": 420, "width": 1060, "height": 120, "label": "Write and check" }
+  ],
+  "nodes": [
+    { "id": "dxf", "kind": "rect", "x": 60, "y": 140, "width": 170, "height": 64, "label": "DXF files", "sublabel": "lines, arcs, polylines", "fill": "#eff6ff", "stroke": "#3b82f6", "flat": true },
+    { "id": "extract", "kind": "rect", "x": 330, "y": 140, "width": 220, "height": 64, "label": "Part extraction", "sublabel": "snap, node, polygonize", "fill": "#ffffff", "stroke": "#cbd5e1", "flat": true },
+    { "id": "cluster", "kind": "rect", "x": 650, "y": 140, "width": 200, "height": 64, "label": "Clustering", "sublabel": "dock repeated shapes", "fill": "#ffffff", "stroke": "#cbd5e1", "flat": true },
+    { "id": "search", "kind": "double_rect", "x": 820, "y": 300, "width": 240, "height": 64, "label": "Parallel greedy runs", "sublabel": "corner-snap candidates", "fill": "#faf5ff", "stroke": "#8b5cf6", "flat": true },
+    { "id": "refine", "kind": "rect", "x": 470, "y": 300, "width": 240, "height": 64, "label": "Rip-up and re-place", "sublabel": "annealing, elite stage", "fill": "#faf5ff", "stroke": "#8b5cf6", "flat": true },
+    { "id": "events", "kind": "rect", "x": 80, "y": 300, "width": 240, "height": 64, "label": "Event stream", "sublabel": "web UI replay, GIF", "fill": "#fff7ed", "stroke": "#f97316", "flat": true },
+    { "id": "overkill", "kind": "rect", "x": 820, "y": 455, "width": 240, "height": 60, "label": "Overkill", "sublabel": "merge shared cuts", "fill": "#ffffff", "stroke": "#cbd5e1", "flat": true },
+    { "id": "writer", "kind": "rect", "x": 470, "y": 455, "width": 240, "height": 60, "label": "DXF writer", "sublabel": "true arcs kept", "fill": "#ecfdf5", "stroke": "#10b981", "flat": true },
+    { "id": "verify", "kind": "rect", "x": 80, "y": 455, "width": 240, "height": 60, "label": "Verification", "sublabel": "read back, check", "fill": "#ecfdf5", "stroke": "#10b981", "flat": true }
+  ],
+  "arrows": [
+    { "id": "a1", "source": "dxf", "target": "extract", "source_port": "right", "target_port": "left", "flow": "control", "label": "primitives" },
+    { "id": "a2", "source": "extract", "target": "cluster", "source_port": "right", "target_port": "left", "flow": "control", "label": "parts" },
+    { "id": "a3", "source": "cluster", "target": "search", "source_port": "right", "target_port": "top", "flow": "control", "label": "blocks" },
+    { "id": "a4", "source": "search", "target": "refine", "source_port": "left", "target_port": "right", "flow": "control", "label": "best layouts" },
+    { "id": "a5", "source": "refine", "target": "events", "source_port": "left", "target_port": "right", "flow": "data", "label": "moves" },
+    { "id": "a6", "source": "refine", "target": "overkill", "source_port": "bottom", "target_port": "top", "flow": "control", "label": "winner", "corridor_y": [405] },
+    { "id": "a7", "source": "overkill", "target": "writer", "source_port": "left", "target_port": "right", "flow": "control", "label": "cuts" },
+    { "id": "a8", "source": "writer", "target": "verify", "source_port": "left", "target_port": "right", "flow": "data", "label": ".dxf" }
+  ],
+  "legend_orientation": "horizontal",
+  "legend_x": 40,
+  "legend_y": 560,
+  "legend_locked": true,
+  "legend": [
+    { "flow": "control", "label": "pipeline" },
+    { "flow": "data", "label": "files and records" }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+ "jigsaw": {
+  "parts": 20,
+  "sheet": "206 x 180",
+  "fill": 0.863,
+  "cut_before_m": 3.62,
+  "cut_after_m": 2.24,
+  "saved_pct": 38.08,
+  "verify": true,
+  "seconds": 58.7
+ },
+ "tetromino": {
+  "parts": 42,
+  "sheet": "360 x 200",
+  "fill": 0.9333,
+  "cut_before_m": 8.16,
+  "cut_after_m": 4.76,
+  "saved_pct": 41.67,
+  "verify": true,
+  "seconds": 41.5
+ },
+ "box_panels": {
+  "parts": 12,
+  "sheet": "790 x 300",
+  "fill": 0.8735,
+  "cut_before_m": 8.31,
+  "cut_after_m": 6.59,
+  "saved_pct": 20.69,
+  "verify": true,
+  "seconds": 55.2
+ },
+ "mixed": {
+  "parts": 24,
+  "sheet": "243 x 320",
+  "fill": 0.7248,
+  "cut_before_m": 6.54,
+  "cut_after_m": 5.57,
+  "saved_pct": 14.76,
+  "verify": true,
+  "seconds": 64.4
+ }
+}

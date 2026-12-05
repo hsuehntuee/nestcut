@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nestcut</title>
+<style>
+  :root { --bg:#f4f5f7; --panel:#fff; --line:#e2e5ea; --ink:#16181d; --mute:#69707d; --acc:#2457d6; --acc2:#e8eefc; --ok:#13804b; --bad:#c0262d; --cut:#d92d20; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, "Segoe UI", "Noto Sans TC", sans-serif; color:var(--ink); background:var(--bg); }
+  header { height:52px; padding:0 18px; background:var(--panel); border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; }
+  header .logo { font-weight:700; font-size:18px; letter-spacing:-.01em; display:flex; align-items:center; gap:8px; }
+  header .logo svg { width:22px; height:22px; }
+  header .tag { color:var(--mute); font-size:13px; }
+  header .sp { flex:1; }
+  header a { color:var(--mute); text-decoration:none; font-size:13px; }
+  main { display:grid; grid-template-columns:330px 1fr; gap:14px; padding:14px; height:calc(100vh - 52px); }
+  .col { display:flex; flex-direction:column; gap:14px; min-height:0; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .card h2 { font-size:12px; margin:0 0 10px; color:var(--mute); text-transform:uppercase; letter-spacing:.06em; font-weight:600; display:flex; gap:8px; align-items:baseline; }
+  .card h2 span { text-transform:none; letter-spacing:0; font-weight:400; }
+  label { display:block; font-size:12px; color:var(--mute); margin:8px 0 3px; }
+  input[type=number], select { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+  button { font:inherit; padding:7px 12px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; color:var(--ink); }
+  button:hover { border-color:#c5cad3; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; width:100%; padding:10px; margin-top:12px; }
+  button:disabled { opacity:.5; cursor:default; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; padding:6px 11px; background:#fff; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button.on { background:var(--acc2); color:var(--acc); font-weight:600; }
+  .seg.full { display:flex; } .seg.full button { flex:1; }
+  #drop { border:2px dashed var(--line); border-radius:9px; padding:16px 10px; text-align:center; color:var(--mute); cursor:pointer; transition:.15s; }
+  #drop.over, #drop:hover { border-color:var(--acc); color:var(--acc); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { font-size:12px; padding:3px 9px; border-radius:99px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .chip.on { background:var(--acc2); border-color:var(--acc); color:var(--acc); }
+  #filelist { font-size:12px; margin:8px 0 0; padding:0; list-style:none; max-height:84px; overflow:auto; }
+  #filelist li { display:flex; justify-content:space-between; padding:2px 0; }
+  #filelist a { color:var(--mute); text-decoration:none; }
+  details { margin-top:10px; } summary { cursor:pointer; color:var(--mute); font-size:12px; }
+  .check { display:flex; gap:6px; align-items:center; font-size:13px; color:var(--ink); margin-top:10px; }
+  #progress { flex:1; display:flex; flex-direction:column; min-height:0; }
+  .bar { height:6px; border-radius:99px; background:var(--line); overflow:hidden; margin:2px 0 10px; }
+  .bar > div { height:100%; width:0; background:var(--acc); }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { text-align:left; padding:3px 4px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--mute); font-weight:500; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.sel td { background:var(--acc2); } tr.click { cursor:pointer; }
+  #runsbox { overflow:auto; flex:1; min-height:60px; }
+  #log { font:11px/1.4 ui-monospace, Consolas, monospace; white-space:pre-wrap; max-height:150px; overflow:auto; color:#4b5260; margin:6px 0 0; }
+  #view { flex:1; min-height:440px; display:flex; flex-direction:column; }
+  .tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .tools .sp { flex:1; }
+  .stat { font-size:12px; color:var(--mute); } .stat b { color:var(--ink); }
+  #scrub { flex:1; min-width:120px; }
+  #stage { position:relative; flex:1; min-height:0; }
+  #canvas { position:absolute; inset:0; width:100%; height:100%; background:#fbfcfd; border-radius:8px; border:1px solid var(--line); }
+  #empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--mute); pointer-events:none; text-align:center; }
+  #costchart { width:100%; height:56px; margin-top:8px; }
+  .legend { display:flex; gap:16px; font-size:12px; color:var(--mute); margin-top:4px; }
+  .legend i { display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px; }
+  #resultcard { display:none; flex-shrink:0; }
+  #right { overflow:auto; }
+  .kpis { display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; }
+  .kpi { border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .kpi .v { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .kpi .l { font-size:11px; color:var(--mute); text-transform:uppercase; letter-spacing:.05em; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  #sheets { display:flex; gap:10px; overflow-x:auto; margin-top:10px; font-size:12px; }
+  .sheet { border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-width:220px; }
+  .sheet a { color:var(--acc); text-decoration:none; font-weight:600; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; height:auto; } #stage { min-height:60vh; } .kpis { grid-template-columns:repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#2457d6" stroke-width="2"><rect x="2" y="2" width="9" height="9" rx="1"/><rect x="11" y="2" width="11" height="9" rx="1"/><rect x="2" y="11" width="13" height="11" rx="1"/><rect x="15" y="11" width="7" height="11" rx="1"/><path d="M11 2v9M2 11h20M15 11v11" stroke="#d92d20"/></svg>nestcut</div>
+  <div class="tag" data-t="tagline"></div>
+  <div class="sp"></div>
+  <div class="seg" id="lang"><button data-l="en">EN</button><button data-l="zh">中文</button></div>
+  <a href="https://github.com/hsuehntuee/nestcut" target="_blank" rel="noopener">GitHub</a>
+</header>
+<main>
+  <div class="col">
+    <div class="card">
+      <h2 data-t="input"></h2>
+      <div id="drop"><span data-t="drop"></span><input id="files" type="file" multiple accept=".dxf" hidden></div>
+      <ul id="filelist"></ul>
+      <label data-t="orTry"></label>
+      <div class="chips" id="examples"></div>
+      <div class="g2">
+        <div><label data-t="height"></label><input id="height" type="number" value="600" min="1"></div>
+        <div><label data-t="width"></label><input id="width" type="number" placeholder="∞"></div>
+        <div><label data-t="copies"></label><input id="copies" type="number" value="1" min="1"></div>
+        <div><label data-t="margin"></label><input id="margin" type="number" value="0" step="0.5"></div>
+      </div>
+      <label data-t="effort"></label>
+      <div class="seg full" id="effort"><button data-v="quick" data-t="quick"></button><button data-v="normal" class="on" data-t="normal"></button><button data-v="thorough" data-t="thorough"></button></div>
+      <details>
+        <summary data-t="advanced"></summary>
+        <div class="g2">
+          <div><label>min-gap (mm)</label><input id="min_gap" type="number" value="0.3" step="0.1"></div>
+          <div><label>share-value</label><input id="share_value" type="number" value="6" step="1"></div>
+          <div><label data-t="rot"></label><select id="rot"><option value="auto">auto</option><option value="ortho">0/90/180/270</option><option value="none">none</option></select></div>
+          <div><label>min-part (mm)</label><input id="min_part" type="number" value="0" step="1"></div>
+          <div><label>tries</label><input id="tries" type="number" min="1" placeholder="auto"></div>
+          <div><label data-t="refine"></label><input id="time" type="number" min="0" placeholder="auto"></div>
+        </div>
+        <label class="check"><input id="flip" type="checkbox"> <span data-t="flip"></span></label>
+      </details>
+      <button id="go" class="primary" data-t="start"></button>
+    </div>
+    <div class="card" id="progress">
+      <h2><span data-t="search" style="text-transform:uppercase; letter-spacing:.06em; font-weight:600;"></span><span id="state"></span></h2>
+      <div class="bar"><div id="pbar"></div></div>
+      <div id="runsbox"><table id="runs"><thead><tr><th>run</th><th data-t="stage"></th><th class="num" data-t="placed"></th><th class="num" data-t="moves"></th><th class="num" data-t="cost"></th></tr></thead><tbody></tbody></table></div>
+      <details><summary>log</summary><div id="log"></div></details>
+    </div>
+  </div>
+  <div class="col" id="right">
+    <div class="card" id="view">
+      <div class="tools">
+        <div class="seg" id="mode"><button data-v="off" data-t="mOff"></button><button data-v="live" class="on" data-t="mLive"></button><button data-v="replay" data-t="mReplay"></button></div>
+        <button id="pause" data-t="pause"></button>
+        <button id="skip" data-t="skip"></button>
+        <span class="stat" data-t="speed"></span><input id="speed" type="range" min="0" max="100" value="60" style="width:110px">
+        <input id="scrub" type="range" min="0" max="0" value="0">
+        <span class="stat" id="pos"></span>
+      </div>
+      <div id="stage"><canvas id="canvas"></canvas><div id="empty" data-t="empty"></div></div>
+      <canvas id="costchart"></canvas>
+      <div class="legend"><span><i style="background:#16181d"></i><span data-t="lgPart"></span></span><span><i style="background:var(--cut)"></i><span data-t="lgShared"></span></span></div>
+    </div>
+    <div class="card" id="resultcard">
+      <h2><span data-t="result" style="text-transform:uppercase; letter-spacing:.06em; font-weight:600;"></span><span id="resultsum"></span></h2>
+      <div class="kpis" id="kpis"></div>
+      <div id="sheets"></div>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// ---------------------------------------------------------------- i18n
+const T = {
+  en: { tagline:'Common-line nesting for laser cutting', input:'Input', drop:'Drop DXF files here, or click to choose', orTry:'or try a demo',
+    height:'Height (mm)', width:'Width (empty = strip)', copies:'Copies of each', margin:'Margin (mm)', effort:'Search effort',
+    quick:'Quick', normal:'Normal', thorough:'Thorough', advanced:'Advanced', rot:'Rotations', refine:'Refine s / run', flip:'Allow mirrored parts',
+    start:'Start nesting', search:'Search', stage:'Stage', placed:'Placed', moves:'Moves', cost:'Cost',
+    mOff:'No animation', mLive:'Live', mReplay:'Replay winner', pause:'Pause', resume:'Resume', skip:'Skip to end', speed:'Speed',
+    empty:'Drop DXF files or pick a demo, then press Start', waiting:'Waiting for the first part…', lgPart:'part outline', lgShared:'shared cut (cut once)',
+    result:'Result', kSaved:'cut saved', kShared:'shared cut', kFill:'sheet fill', kSheets:'sheets', kVerify:'verification',
+    sheet:'Sheet', parts:'parts', download:'Download DXF', report:'Report (JSON)', unplaced:'not placed', noFiles:'Choose DXF files or a demo first' },
+  zh: { tagline:'雷切共邊排版', input:'輸入', drop:'把 DXF 拖到這裡，或點擊選檔', orTry:'或試試範例',
+    height:'板高 (mm)', width:'板寬（空白 = 長條）', copies:'每件數量', margin:'邊界 (mm)', effort:'搜尋強度',
+    quick:'快速', normal:'一般', thorough:'精細', advanced:'進階', rot:'旋轉', refine:'每組改良秒數', flip:'允許鏡射',
+    start:'開始排版', search:'搜尋', stage:'階段', placed:'已放', moves:'重排', cost:'成本',
+    mOff:'不播放', mLive:'即時', mReplay:'重播最佳解', pause:'暫停', resume:'繼續', skip:'跳到結尾', speed:'速度',
+    empty:'拖入 DXF 或選一個範例，再按開始', waiting:'等待第一個零件…', lgPart:'零件外形', lgShared:'共用切割線（只切一次）',
+    result:'結果', kSaved:'切割省下', kShared:'共用切割', kFill:'板材利用率', kSheets:'板數', kVerify:'驗證',
+    sheet:'第', parts:'件', download:'下載 DXF', report:'報告 (JSON)', unplaced:'未放入', noFiles:'請先選 DXF 或範例' },
+};
+let lang = localStorage.getItem('nestcut-lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+const t = k => T[lang][k] ?? k;
+function applyLang() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  $('pause').textContent = t(player.paused ? 'resume' : 'pause');
+  if (job && job.result) showResult(job.result);
+}
+document.querySelectorAll('#lang button').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('nestcut-lang', lang); applyLang(); });
+function segment(id, onPick) {
+  document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
+    document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); onPick(b.dataset.v);
+  });
+}
+const segValue = id => document.querySelector(`#${id} button.on`).dataset.v;
+// ---------------------------------------------------------------- input
+let files = [], example = null, job = null, poll = null;
+$('drop').onclick = () => $('files').click();
+$('files').onchange = e => addFiles(e.target.files);
+['dragenter', 'dragover'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+$('drop').addEventListener('drop', e => addFiles(e.dataTransfer.files));
+function addFiles(list) {
+  for (const f of list) if (f.name.toLowerCase().endsWith('.dxf') && !files.some(g => g.name === f.name)) files.push(f);
+  if (files.length) pickExample(null);
+  $('filelist').innerHTML = files.map((f, i) => `<li><span>${f.name}</span><a href="#" data-i="${i}">✕</a></li>`).join('');
+  $('filelist').querySelectorAll('a').forEach(a => a.onclick = e => { e.preventDefault(); files.splice(+a.dataset.i, 1); addFiles([]); });
+}
+function pickExample(ex) {
+  example = ex ? ex.name : null;
+  document.querySelectorAll('#examples .chip').forEach(c => c.classList.toggle('on', c.dataset.n === example));
+  if (ex) { files = []; $('filelist').innerHTML = ''; $('height').value = ex.height; $('width').value = ''; }
+}
+fetch('/api/examples').then(r => r.json()).then(list => {
+  $('examples').innerHTML = list.map(e => `<span class="chip" data-n="${e.name}">${e.name.replace('_', ' ')}</span>`).join('');
+  $('examples').querySelectorAll('.chip').forEach(c => c.onclick = () => pickExample(list.find(e => e.name === c.dataset.n)));
+});
+segment('effort', () => {});
+// ---------------------------------------------------------------- job control
+$('go').onclick = async () => {
+  if (!files.length && !example) { alert(t('noFiles')); return; }
+  const fd = new FormData();
+  files.forEach(f => fd.append('files', f));
+  if (example) fd.append('example', example);
+  for (const k of ['height', 'width', 'margin', 'copies', 'min_gap', 'share_value', 'tries', 'time', 'rot', 'min_part']) fd.append(k, $(k).value);
+  fd.append('effort', segValue('effort'));
+  if ($('flip').checked) fd.append('flip', 'on');
+  $('go').disabled = true;
+  const j = await (await fetch('/api/jobs', { method: 'POST', body: fd })).json();
+  if (j.error) { alert(j.error); $('go').disabled = false; return; }
+  attach(j.id);
+};
+function attach(id) {
+  job = { id, state: 'queued', result: null, params: null };
+  history.replaceState(null, '', '?job=' + id);
+  player.reset(); $('resultcard').style.display = 'none';
+  $('runs').querySelector('tbody').innerHTML = '';
+  clearInterval(poll); poll = setInterval(tick, 800); tick();
+}
+async function tick() {
+  if (!job) return;
+  const s = await (await fetch(`/api/jobs/${job.id}`)).json();
+  if (s.error === 'no such job') { clearInterval(poll); $('state').textContent = 'expired'; return; }
+  if (!job.params) {                       // show the settings the job was started with
+    for (const k of ['height', 'width', 'margin', 'copies']) $(k).value = s.params[k] ?? '';
+  }
+  job.state = s.state; job.params = s.params;
+  $('log').textContent = s.log.join('\n'); $('log').scrollTop = $('log').scrollHeight;
+  $('state').textContent = `${s.state} · ${s.seconds}s`;
+  const runs = s.runs.slice().sort((a, b) => (a.cost ?? 1e18) - (b.cost ?? 1e18));
+  const done = runs.filter(r => r.stage === 'done').length;
+  $('pbar').style.width = s.state === 'done' ? '100%' : `${Math.min(95, 5 + 90 * done / Math.max(1, s.params.tries * 1.5))}%`;
+  const best = runs.find(r => r.cost != null) || runs[0];
+  const tb = $('runs').querySelector('tbody');
+  tb.innerHTML = runs.map(r => `<tr class="click ${r.name === player.run ? 'sel' : ''}" data-run="${r.name}"><td>${r.name}</td><td>${r.stage}</td><td class="num">${r.placed}</td><td class="num">${r.moves}</td><td class="num">${r.cost == null ? '' : Math.round(r.cost).toLocaleString()}</td></tr>`).join('');
+  tb.querySelectorAll('tr').forEach(tr => tr.onclick = () => { player.pinned = true; player.watch(tr.dataset.run); });
+  if (!job.result && best) {
+    if (!player.pinned && player.run !== best.name && player.mode !== 'replay') player.watch(best.name);
+    else if (player.run) player.fetchMore();
+  }
+  if (s.state === 'done' || s.state === 'error') {
+    clearInterval(poll); $('go').disabled = false;
+    if (s.result) { job.result = s.result; showResult(s.result); player.finished(s.result.replay); }
+  }
+}
+// ---------------------------------------------------------------- result
+function showResult(res) {
+  $('resultcard').style.display = 'block';
+  const sum = k => res.sheets.reduce((a, s) => a + s[k], 0);
+  const before = sum('cut_before'), after = sum('cut_after'), shared = sum('shared');
+  const fill = res.sheets.reduce((a, s) => a + s.fill * s.used, 0) / Math.max(1e-9, sum('used'));
+  const ok = res.sheets.every(s => s.ok);
+  $('resultsum').textContent = `${res.parts} ${t('parts')} · ${res.seconds}s` + (res.unplaced.length ? ` · ${res.unplaced.length} ${t('unplaced')}` : '');
+  const kpi = (v, l, cls = '') => `<div class="kpi"><div class="v ${cls}">${v}</div><div class="l">${t(l)}</div></div>`;
+  $('kpis').innerHTML = kpi(`${(100 * (1 - after / before)).toFixed(1)}%`, 'kSaved') + kpi(`${(shared / 1000).toFixed(2)} m`, 'kShared')
+    + kpi(`${(100 * fill).toFixed(1)}%`, 'kFill') + kpi(res.sheets.length, 'kSheets') + kpi(ok ? 'OK' : 'FAILED', 'kVerify', ok ? 'ok' : 'bad');
+  $('sheets').innerHTML = res.sheets.map(s => `<div class="sheet"><div><b>${lang === 'zh' ? `${t('sheet')} ${s.n} 張` : `${t('sheet')} ${s.n}`}</b> · ${s.parts} ${t('parts')} · ${s.used} × ${res.sheet_mm[1]} mm</div>
+    <div>${(s.cut_before / 1000).toFixed(2)} → ${(s.cut_after / 1000).toFixed(2)} m (−${s.saved_pct}%) · <span class="${s.ok ? 'ok' : 'bad'}">${s.ok ? 'OK' : 'FAILED'}</span></div>
+    <div style="margin-top:4px"><a href="/api/jobs/${job.id}/file/${encodeURIComponent(s.dxf)}">${t('download')}</a></div></div>`).join('')
+    + `<div class="sheet" style="min-width:140px"><a href="/api/jobs/${job.id}/file/result.json">${t('report')}</a></div>`;
+}
+// ---------------------------------------------------------------- player
+// mode 'off': always show the current state at once; 'live': animate new events of the watched run;
+// 'replay': animate the winner's whole history (scrub bar seeks).
+const speedOf = v => Math.pow(10, (v - 40) / 25);        // ~0.025 .. 250 placements per second
+const player = {
+  mode: 'live', run: null, pinned: false, events: [], ptr: 0, loaded: 0, paused: false, fetching: false, chain: null,
+  shapes: {}, parts: new Map(), sheets: new Map(), tweens: [], costs: [], shared: [], acc: 0, last: performance.now(),
+  reset() { Object.assign(this, { run: null, pinned: false, chain: null }); this.clearState(); this.events = []; this.ptr = 0; this.loaded = 0; },
+  clearState() { this.shapes = {}; this.parts.clear(); this.sheets.clear(); this.tweens = []; this.costs = []; this.shared = []; this.acc = 0; },
+  async watch(name) {
+    this.clearState(); this.events = []; this.ptr = 0; this.loaded = 0; this.run = name; this.chain = null;
+    await this.fetchMore(true);
+  },
+  async fetchMore(catchUp = false) {
+    if (!job || !this.run || this.fetching || this.chain) return;
+    this.fetching = true;
+    const run = this.run;
+    try {
+      const j = await (await fetch(`/api/jobs/${job.id}/events/${run}?from=${this.loaded}`)).json();
+      if (run !== this.run || this.chain) return;
+      this.loaded += j.events.length;
+      if (catchUp || this.mode === 'off') { this.events.push(...j.events); this.skip(); }
+      else this.events.push(...j.events);
+    } finally { this.fetching = false; }
+  },
+  async finished(chain) {           // job done: load the winner's full history
+    const all = [];
+    for (const name of chain) all.push(...(await (await fetch(`/api/jobs/${job.id}/events/${name}?from=0`)).json()).events);
+    this.clearState(); this.chain = chain; this.run = chain[chain.length - 1]; this.events = all; this.ptr = 0;
+    if (this.mode === 'replay') return;
+    this.skip();
+  },
+  setMode(m) {
+    this.mode = m;
+    if (m === 'replay' && this.chain) { this.clearState(); this.ptr = 0; this.paused = false; $('pause').textContent = t('pause'); }
+    if (m === 'off') this.skip();
+  },
+  skip() { while (this.ptr < this.events.length) this.apply(this.events[this.ptr++], true); this.tweens = []; if (this.chain) this.computeShared(); },
+  seek(k) { this.clearState(); this.ptr = 0; while (this.ptr < Math.min(k, this.events.length)) this.apply(this.events[this.ptr++], true); if (this.ptr >= this.events.length && this.chain) this.computeShared(); },
+  apply(ev, instant) {
+    const dur = instant ? 0 : Math.min(700, Math.max(90, 900 / speedOf(+$('speed').value)));
+    switch (ev.op) {
+      case 'shape': this.shapes[ev.k] = ev; return;
+      case 'clear': this.parts.clear(); this.tweens = []; return;
+      case 'cost': this.costs.push(ev.c); return;
+      case 'final': this.costs.push(ev.c); return;
+      case 'add': {
+        if (!this.sheets.has(ev.s)) this.sheets.set(ev.s, this.sheets.size);
+        const p = { i: ev.i, k: ev.k, s: ev.s, x: ev.x, y: ev.y, alpha: 1, dx: 0, dy: 0 };
+        this.parts.set(ev.i, p); this.shared = [];
+        if (!instant && !ev.q) { const sh = this.shapes[ev.k]; this.tweens.push({ p, t0: performance.now(), dur, from: { dx: Math.max(60, sh ? sh.w : 60), dy: 0, alpha: 0 }, to: { dx: 0, dy: 0, alpha: 1 } }); }
+        return;
+      }
+      case 'rm': {
+        const p = this.parts.get(ev.i); if (!p) return;
+        this.parts.delete(ev.i); this.shared = [];
+        if (!instant) this.tweens.push({ p: { ...p }, t0: performance.now(), dur, from: { dx: 0, dy: 0, alpha: 1 }, to: { dx: 0, dy: 30, alpha: 0 }, ghost: true });
+      }
+    }
+  },
+  step(now) {
+    const dt = (now - this.last) / 1000; this.last = now;
+    if (!this.paused && this.mode !== 'off' && this.ptr < this.events.length) {
+      this.acc += dt * speedOf(+$('speed').value);
+      let budget = Math.floor(this.acc); this.acc -= budget;
+      while (budget > 0 && this.ptr < this.events.length) {
+        const ev = this.events[this.ptr++]; this.apply(ev, false);
+        if (ev.op === 'add' || ev.op === 'rm') budget--;
+      }
+      if (this.ptr >= this.events.length && this.chain) this.computeShared();
+    }
+    for (const tw of this.tweens) {
+      const u = Math.min(1, (now - tw.t0) / Math.max(1, tw.dur)), e = 1 - Math.pow(1 - u, 3);
+      for (const k of ['dx', 'dy', 'alpha']) tw.p[k] = tw.from[k] + (tw.to[k] - tw.from[k]) * e;
+      tw.done = u >= 1;
+    }
+    this.tweens = this.tweens.filter(tw => !tw.done);
+  },
+  computeShared() {
+    // boundary pieces two parts have in common (0.01 mm tolerance), bucketed on a grid
+    const segs = [];
+    for (const p of this.parts.values()) {
+      const sh = this.shapes[p.k]; if (!sh) continue;
+      for (const ring of sh.rings) for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        segs.push({ i: p.i, s: p.s, x1: a[0] + p.x, y1: a[1] + p.y, x2: b[0] + p.x, y2: b[1] + p.y });
+      }
+    }
+    const out = [], tol = 0.02, cell = 25, grid = new Map(), key = (x, y) => Math.floor(x / cell) + ':' + Math.floor(y / cell);
+    segs.forEach((sg, n) => {
+      const x0 = Math.floor(Math.min(sg.x1, sg.x2) / cell), x1 = Math.floor(Math.max(sg.x1, sg.x2) / cell);
+      const y0 = Math.floor(Math.min(sg.y1, sg.y2) / cell), y1 = Math.floor(Math.max(sg.y1, sg.y2) / cell);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const k = x + ':' + y; (grid.get(k) || grid.set(k, []).get(k)).push(n); }
+    });
+    const seen = new Set();
+    for (const list of grid.values()) for (const a of list) for (const b of list) {
+      const A = segs[a], B = segs[b];
+      if (A.i >= B.i || A.s !== B.s || seen.has(a * 1e6 + b)) continue;
+      seen.add(a * 1e6 + b);
+      const ux = A.x2 - A.x1, uy = A.y2 - A.y1, L = Math.hypot(ux, uy); if (L < 1e-6) continue;
+      const nx = ux / L, ny = uy / L;
+      const c0 = nx * (B.y1 - A.y1) - ny * (B.x1 - A.x1), c1 = nx * (B.y2 - A.y1) - ny * (B.x2 - A.x1);
+      if (Math.abs(c0) > tol || Math.abs(c1) > tol) continue;
+      const t0 = nx * (B.x1 - A.x1) + ny * (B.y1 - A.y1), t1 = nx * (B.x2 - A.x1) + ny * (B.y2 - A.y1);
+      const s = Math.max(0, Math.min(t0, t1)), e = Math.min(L, Math.max(t0, t1));
+      if (e - s > 0.05) out.push({ s: A.s, x1: A.x1 + nx * s, y1: A.y1 + ny * s, x2: A.x1 + nx * e, y2: A.y1 + ny * e });
+    }
+    this.shared = out;
+  },
+};
+segment('mode', m => player.setMode(m));
+$('pause').onclick = () => { player.paused = !player.paused; $('pause').textContent = t(player.paused ? 'resume' : 'pause'); };
+$('skip').onclick = () => player.skip();
+$('scrub').oninput = () => player.seek(+$('scrub').value);
+// ---------------------------------------------------------------- drawing
+const cv = $('canvas'), ctx = cv.getContext('2d');
+const colorOf = i => `hsl(${(i * 137.508) % 360} 62% 74%)`;
+function draw() {
+  const now = performance.now();
+  player.step(now);
+  const dpr = window.devicePixelRatio || 1, cw = cv.clientWidth, ch = cv.clientHeight;
+  if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
+  const sheets = [...player.sheets.keys()];
+  $('empty').textContent = sheets.length ? '' : t(job ? 'waiting' : 'empty');
+  $('scrub').max = player.events.length; $('scrub').value = player.ptr;
+  $('scrub').style.visibility = player.chain ? 'visible' : 'hidden';
+  if (sheets.length) {
+    const p = job && job.params ? job.params : { height: +$('height').value || 600, width: null };
+    const H = (job && job.result ? job.result.sheet_mm[1] : p.height) - 2 * (p.margin || 0), W = p.width ? p.width - 2 * (p.margin || 0) : 0;
+    let used = 0;
+    for (const q of player.parts.values()) { const sh = player.shapes[q.k]; if (sh) used = Math.max(used, q.x + sh.w); }
+    const sw = W || Math.max(used, H * 0.5), gap = H * 0.08;
+    const cols = Math.max(1, Math.round(Math.sqrt(sheets.length * (ch / H) / (cw / sw)))), rows = Math.ceil(sheets.length / cols);
+    const totalW = cols * sw + (cols - 1) * gap, totalH = rows * H + (rows - 1) * gap;
+    const scale = Math.min((cw - 24) / totalW, (ch - 24) / totalH);
+    const ox = (cw - totalW * scale) / 2, oy = (ch - totalH * scale) / 2, origin = new Map();
+    sheets.forEach((uid, n) => {
+      const X = ox + (n % cols) * (sw + gap) * scale, Y = oy + Math.floor(n / cols) * (H + gap) * scale;
+      origin.set(uid, [X, Y]);
+      ctx.fillStyle = '#fff'; ctx.fillRect(X, Y, sw * scale, H * scale);
+      ctx.strokeStyle = '#aab1bd'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.strokeRect(X, Y, sw * scale, H * scale); ctx.setLineDash([]);
+    });
+    const at = (uid, x, y) => { const [X, Y] = origin.get(uid); return [X + x * scale, Y + (H - y) * scale]; };
+    const drawPart = q => {
+      const sh = player.shapes[q.k]; if (!sh || !origin.has(q.s)) return;
+      ctx.globalAlpha = q.alpha; ctx.beginPath();
+      for (const ring of sh.rings) { ring.forEach((pt, k) => { const [x, y] = at(q.s, pt[0] + q.x + q.dx, pt[1] + q.y - q.dy); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }
+      ctx.fillStyle = colorOf(q.i); ctx.fill('evenodd'); ctx.strokeStyle = '#16181d'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.globalAlpha = 1;
+    };
+    for (const q of player.parts.values()) drawPart(q);
+    for (const tw of player.tweens) if (tw.ghost) drawPart(tw.p);
+    if (player.shared.length) {
+      ctx.strokeStyle = '#d92d20'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath();
+      for (const s of player.shared) { if (!origin.has(s.s)) continue; const [a, b] = at(s.s, s.x1, s.y1), [c, d] = at(s.s, s.x2, s.y2); ctx.moveTo(a, b); ctx.lineTo(c, d); }
+      ctx.stroke();
+    }
+  }
+  $('pos').textContent = player.run ? `${player.chain ? 'winner' : player.run} · ${player.ptr}/${player.events.length} · ${player.parts.size} ${t('parts')}` : '';
+  drawCost();
+  requestAnimationFrame(draw);
+}
+const cc = $('costchart'), cctx = cc.getContext('2d');
+function drawCost() {
+  const dpr = window.devicePixelRatio || 1, w = cc.clientWidth, h = cc.clientHeight;
+  if (cc.width !== Math.round(w * dpr) || cc.height !== Math.round(h * dpr)) { cc.width = Math.round(w * dpr); cc.height = Math.round(h * dpr); }
+  cctx.setTransform(dpr, 0, 0, dpr, 0, 0); cctx.clearRect(0, 0, w, h);
+  const c = player.costs; if (c.length < 2) return;
+  const lo = Math.min(...c), hi = Math.max(...c), span = Math.max(1e-9, hi - lo);
+  cctx.strokeStyle = '#2457d6'; cctx.lineWidth = 1.5; cctx.beginPath();
+  c.forEach((v, i) => { const x = 4 + (w - 8) * i / (c.length - 1), y = 16 + (h - 20) * (1 - (v - lo) / span); i ? cctx.lineTo(x, y) : cctx.moveTo(x, y); });
+  cctx.stroke(); cctx.fillStyle = '#69707d'; cctx.font = '11px system-ui';
+  cctx.fillText(`${t('cost')} ${Math.round(c[0]).toLocaleString()} → ${Math.round(c[c.length - 1]).toLocaleString()}`, 6, 12);
+}
+applyLang();
+requestAnimationFrame(draw);
+const wanted = new URLSearchParams(location.search).get('job');
+if (wanted) attach(wanted);
+</script>
+</body>
+</html>

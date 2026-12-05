@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nestcut"
+version = "0.1.0"
+description = "Common-line nesting of laser-cut DXF parts: neighbouring parts share cut lines, so the laser cuts them once."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Yen-Hung Hsueh" }]
+requires-python = ">=3.10"
+dependencies = ["ezdxf>=1.1", "shapely>=2.0", "numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7"]
+keywords = ["nesting", "laser cutting", "dxf", "cnc", "common line cutting", "bin packing"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Multimedia :: Graphics :: Editors :: Vector-Based",
+]
+
+[project.optional-dependencies]
+web = ["flask>=3.0"]
+demo = ["pillow>=10"]
+dev = ["pytest>=8", "ruff>=0.6", "flask>=3.0", "pillow>=10"]
+
+[project.urls]
+Homepage = "https://github.com/hsuehntuee/nestcut"
+Issues = "https://github.com/hsuehntuee/nestcut/issues"
+
+[project.scripts]
+nestcut = "nestcut.cli:main"
+nestcut-web = "nestcut.web.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"nestcut.web" = ["static/*"]
+
+[tool.ruff]
+line-length = 160
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501", "E702", "E731", "E741"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
